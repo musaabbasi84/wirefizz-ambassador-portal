@@ -1,0 +1,2 @@
+import { Badge } from '@/components/ui/badge';
+export function StatusBadge({status}:{status:string}){const good=['QUALIFIED','WON','PAID','APPROVED','COMPLETED'].includes(status);const bad=['LOST','REJECTED','CANCELLED','DISPUTED'].includes(status);return <Badge className={good?'border-green-500/30 text-green-400':bad?'border-red-500/30 text-red-400':'border-zinc-700 text-zinc-300'}>{status.replaceAll('_',' ')}</Badge>}

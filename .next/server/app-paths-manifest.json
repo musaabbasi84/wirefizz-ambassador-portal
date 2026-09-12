@@ -1,0 +1,10 @@
+{
+  "/admin/page": "app/admin/page.js",
+  "/admin/leads/page": "app/admin/leads/page.js",
+  "/admin/clients/page": "app/admin/clients/page.js",
+  "/admin/ambassadors/page": "app/admin/ambassadors/page.js",
+  "/admin/projects/page": "app/admin/projects/page.js",
+  "/admin/analytics/page": "app/admin/analytics/page.js",
+  "/admin/activity/page": "app/admin/activity/page.js",
+  "/admin/settings/page": "app/admin/settings/page.js"
+}

@@ -1,0 +1,3 @@
+import Image from 'next/image';
+export function Logo({compact=false}:{compact?:boolean}){return <div className="flex items-center gap-2.5"><Image src="/wirefizz-mark.png" alt="WireFizz" width={34} height={34} className="h-8 w-8 object-contain"/>{!compact&&<div><div className="text-lg font-black tracking-tight">Wire<span className="text-lime">Fizz</span></div><div className="hidden text-[9px] uppercase tracking-[.18em] text-zinc-500 md:block">Reimagining the future with AI</div></div>}</div>}
+export function IconLogo(){return <Image src="/wirefizz-mark.png" alt="WireFizz icon" width={32} height={32}/>}

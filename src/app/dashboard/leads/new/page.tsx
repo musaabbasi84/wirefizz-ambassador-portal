@@ -1,0 +1,2 @@
+import { LeadForm } from '@/components/leads/lead-form';
+export default function Page(){return <div className="mx-auto max-w-5xl"><div className="mb-6"><p className="text-sm text-lime">NEW LEAD</p><h1 className="text-3xl font-black">Register a client</h1><p className="mt-2 text-zinc-500">Submit complete, genuine information so the team can qualify the opportunity quickly.</p></div><LeadForm/></div>}

@@ -1,0 +1,13 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+:root { color-scheme: dark; }
+* { border-color:#27272A; }
+body { margin:0; background:#050505; color:#fff; font-family:Arial, Helvetica, sans-serif; }
+::selection { background:#B6FF00; color:#050505; }
+@layer components {
+  .panel { @apply rounded-2xl border border-border bg-[#111111] shadow-[0_10px_40px_rgba(0,0,0,.24)]; }
+  .input { @apply w-full rounded-xl border border-border bg-[#0A0A0A] px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-lime focus:ring-2 focus:ring-lime/10; }
+  .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-400; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-lime text-black hover:brightness-95; }
+  .btn-secondary { @apply btn border border-border bg-[#151515] text-white hover:border-zinc-600; }
+}

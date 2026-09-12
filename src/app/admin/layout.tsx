@@ -1,0 +1,2 @@
+import { requireRole } from '@/lib/auth-guards'; import { Role } from '@prisma/client'; import { Sidebar } from '@/components/layout/sidebar'; import { Topbar } from '@/components/layout/topbar';
+export default async function Layout({children}:{children:React.ReactNode}){const u=await requireRole([Role.ADMIN,Role.SALES]);return <div className="flex min-h-screen"><Sidebar mode="admin"/><div className="min-w-0 flex-1"><Topbar name={u.name||'Team'} admin/><main className="p-4 md:p-6">{children}</main></div></div>}

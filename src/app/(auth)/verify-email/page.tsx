@@ -1,0 +1,2 @@
+import { verifyEmailAction } from '@/server/actions/auth';
+export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}){const q=await searchParams;const ok=q.token?await verifyEmailAction(q.token):false;return <div><h2 className="text-3xl font-black">Email verification</h2><p className="mt-4 text-zinc-400">{ok?'Your email is verified. Your ambassador account can be activated by an administrator.':'This verification link is invalid or expired.'}</p><a href="/login" className="btn-primary mt-6">Back to login</a></div>}

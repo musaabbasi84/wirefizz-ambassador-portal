@@ -1,0 +1,394 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CAMPUS_AMBASSADOR
+  SALES
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  REJECTED
+}
+
+enum LeadStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  CONTACTED
+  QUALIFIED
+  MEETING_SCHEDULED
+  PROPOSAL_SENT
+  NEGOTIATION
+  WON
+  LOST
+  REJECTED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum ProjectStatus {
+  PLANNING
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum CommissionStatus {
+  PENDING
+  APPROVED
+  PROCESSING
+  PAID
+  DISPUTED
+}
+
+enum NotificationType {
+  LEAD_SUBMITTED
+  LEAD_APPROVED
+  LEAD_REJECTED
+  LEAD_QUALIFIED
+  MEETING_SCHEDULED
+  PROPOSAL_SENT
+  PROJECT_WON
+  COMMISSION_APPROVED
+  COMMISSION_PAID
+  SYSTEM
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  email String @unique
+  emailVerified DateTime?
+  passwordHash String
+  phone String?
+  role Role @default(CAMPUS_AMBASSADOR)
+  status UserStatus @default(PENDING)
+  image String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ambassadorProfile AmbassadorProfile?
+  submittedLeads Lead[] @relation("LeadAmbassador")
+  assignedLeads Lead[] @relation("LeadAssignee")
+  statusChanges LeadStatusHistory[]
+  leadNotes LeadNote[]
+  meetingsCreated Meeting[] @relation("MeetingCreator")
+  commissions Commission[] @relation("CommissionAmbassador")
+  notifications Notification[]
+  auditLogs AuditLog[]
+  verificationTokens VerificationToken[]
+  resetTokens PasswordResetToken[]
+  accounts Account[]
+  sessions Session[]
+  @@index([role, status])
+}
+
+model AmbassadorProfile {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @unique @db.Uuid
+  ambassadorCode String @unique
+  campus String?
+  university String?
+  city String?
+  approvedAt DateTime?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Client {
+  id String @id @default(uuid()) @db.Uuid
+  companyName String
+  website String?
+  domain String?
+  industry String?
+  businessType String?
+  country String?
+  city String?
+  companySize String?
+  isDuplicate Boolean @default(false)
+  duplicateOfId String? @db.Uuid
+  duplicateOf Client? @relation("ClientDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates Client[] @relation("ClientDuplicates")
+  contacts Contact[]
+  leads Lead[]
+  projects Project[]
+  meetings Meeting[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([companyName])
+  @@index([domain])
+}
+
+model Contact {
+  id String @id @default(uuid()) @db.Uuid
+  clientId String @db.Uuid
+  name String
+  designation String?
+  email String?
+  phone String?
+  whatsapp String?
+  preferredContactMethod String?
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  leads Lead[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([email])
+  @@index([phone])
+}
+
+model Lead {
+  id String @id @default(uuid()) @db.Uuid
+  leadCode String @unique
+  clientId String @db.Uuid
+  contactId String? @db.Uuid
+  ambassadorId String @db.Uuid
+  assignedToId String? @db.Uuid
+  status LeadStatus @default(SUBMITTED)
+  priority Priority @default(MEDIUM)
+  requirement String
+  currentProblem String?
+  expectedOutcome String?
+  estimatedBudget Decimal? @db.Decimal(14,2)
+  expectedTimeline String?
+  approach String?
+  relationship String?
+  outreachMethod String?
+  additionalNotes String?
+  duplicateSuspected Boolean @default(false)
+  duplicateOfId String? @db.Uuid
+  rejectionReason String?
+  submittedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  client Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  contact Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  ambassador User @relation("LeadAmbassador", fields: [ambassadorId], references: [id], onDelete: Restrict)
+  assignedTo User? @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  duplicateOf Lead? @relation("LeadDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates Lead[] @relation("LeadDuplicates")
+  services LeadService[]
+  history LeadStatusHistory[]
+  notes LeadNote[]
+  attachments LeadAttachment[]
+  meetings Meeting[]
+  project Project?
+  @@index([ambassadorId, status])
+  @@index([assignedToId, status])
+  @@index([clientId])
+  @@index([submittedAt])
+}
+
+model LeadService {
+  id String @id @default(uuid()) @db.Uuid
+  leadId String @db.Uuid
+  service String
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  @@unique([leadId, service])
+  @@index([service])
+}
+
+model LeadStatusHistory {
+  id String @id @default(uuid()) @db.Uuid
+  leadId String @db.Uuid
+  previousStatus LeadStatus?
+  newStatus LeadStatus
+  changedById String @db.Uuid
+  note String?
+  createdAt DateTime @default(now())
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  changedBy User @relation(fields: [changedById], references: [id], onDelete: Restrict)
+  @@index([leadId, createdAt])
+}
+
+model LeadNote {
+  id String @id @default(uuid()) @db.Uuid
+  leadId String @db.Uuid
+  authorId String @db.Uuid
+  body String
+  internalOnly Boolean @default(true)
+  createdAt DateTime @default(now())
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+}
+
+model LeadAttachment {
+  id String @id @default(uuid()) @db.Uuid
+  leadId String @db.Uuid
+  fileName String
+  fileType String
+  fileSize Int
+  storageKey String
+  secureUrl String
+  createdAt DateTime @default(now())
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+}
+
+model Meeting {
+  id String @id @default(uuid()) @db.Uuid
+  leadId String? @db.Uuid
+  clientId String @db.Uuid
+  createdById String @db.Uuid
+  title String
+  startsAt DateTime
+  endsAt DateTime
+  meetingUrl String?
+  notes String?
+  status MeetingStatus @default(SCHEDULED)
+  lead Lead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdBy User @relation("MeetingCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Project {
+  id String @id @default(uuid()) @db.Uuid
+  leadId String @unique @db.Uuid
+  clientId String @db.Uuid
+  ambassadorId String @db.Uuid
+  name String
+  services String[]
+  value Decimal @db.Decimal(14,2)
+  expenses Decimal @default(0) @db.Decimal(14,2)
+  profitMargin Decimal? @db.Decimal(5,2)
+  startDate DateTime?
+  expectedCompletion DateTime?
+  status ProjectStatus @default(PLANNING)
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  commission Commission?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status])
+}
+
+model Commission {
+  id String @id @default(uuid()) @db.Uuid
+  projectId String @unique @db.Uuid
+  ambassadorId String @db.Uuid
+  commissionableAmount Decimal @db.Decimal(14,2)
+  percentage Decimal @db.Decimal(5,2)
+  amount Decimal @db.Decimal(14,2)
+  status CommissionStatus @default(PENDING)
+  paymentDate DateTime?
+  paymentReference String?
+  notes String?
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  ambassador User @relation("CommissionAmbassador", fields: [ambassadorId], references: [id], onDelete: Restrict)
+  payments CommissionPayment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([ambassadorId, status])
+}
+
+model CommissionPayment {
+  id String @id @default(uuid()) @db.Uuid
+  commissionId String @db.Uuid
+  amount Decimal @db.Decimal(14,2)
+  paidAt DateTime @default(now())
+  reference String?
+  notes String?
+  commission Commission @relation(fields: [commissionId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  type NotificationType
+  title String
+  message String
+  href String?
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  userId String? @db.Uuid
+  action String
+  entity String
+  entityId String?
+  metadata Json?
+  createdAt DateTime @default(now())
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model SystemSetting {
+  id String @id @default(uuid()) @db.Uuid
+  key String @unique
+  value Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VerificationToken {
+  id String @id @default(uuid()) @db.Uuid
+  tokenHash String @unique
+  userId String @db.Uuid
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id String @id @default(uuid()) @db.Uuid
+  tokenHash String @unique
+  userId String @db.Uuid
+  expiresAt DateTime
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model Account {
+  id String @id @default(cuid())
+  userId String @db.Uuid
+  type String
+  provider String
+  providerAccountId String
+  refresh_token String? @db.Text
+  access_token String? @db.Text
+  expires_at Int?
+  token_type String?
+  scope String?
+  id_token String? @db.Text
+  session_state String?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id String @id @default(cuid())
+  sessionToken String @unique
+  userId String @db.Uuid
+  expires DateTime
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
